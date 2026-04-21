@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Compras" />
+  <meta name="theme-color" content="#0f1a12" />
+  <title>Compras do Mês</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #0f1a12; color: #e8f5e9; font-family: 'DM Sans', 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #0f1a12; }
+    ::-webkit-scrollbar-thumb { background: #2e5e35; border-radius: 4px; }
+    input, select, button, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+
+```
+@keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+.animate-in { animation: slideIn 0.25s ease forwards; }
+.overlay { animation: fadeIn 0.2s ease forwards; }
+.menu-in { animation: slideUp 0.2s ease forwards; }
+.toast-in { animation: toastIn 0.25s ease forwards; }
+.item-row { transition: background 0.15s; }
+.item-row:hover { background: #1a2e1d !important; }
+.btn-check:active { transform: scale(0.92); }
+.menu-btn:hover { background: #1e3a22 !important; }
+.filter-pill:hover { opacity: 0.85; }
+
+#app { min-height: 100vh; padding-bottom: 100px; }
+
+.header {
+  background: linear-gradient(135deg, #1b3a20 0%, #0f1a12 100%);
+  border-bottom: 1px solid #2e5e35;
+  padding: env(safe-area-inset-top, 24px) 20px 20px;
+  padding-top: max(env(safe-area-inset-top, 0px), 24px);
+  position: sticky; top: 0; z-index: 10;
+}
+.header-inner { max-width: 520px; margin: 0 auto; }
+.header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.header-label { font-size: 11px; letter-spacing: 3px; color: #4caf50; text-transform: uppercase; margin-bottom: 4px; }
+.header-title { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 700; color: #e8f5e9; }
+.header-sub { font-size: 11px; color: #4a7a4e; margin-top: 3px; }
+.header-right { display: flex; align-items: flex-start; gap: 12px; }
+.header-pct { font-size: 28px; font-weight: 700; color: #4caf50; text-align: right; }
+.header-count { font-size: 11px; color: #81c784; text-align: right; }
+.btn-menu { background: #152018; border: 1px solid #2e5e35; border-radius: 10px; width: 38px; height: 38px; color: #81c784; font-size: 20px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.progress-bar { margin-top: 14px; height: 4px; background: #1e3a22; border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #2e7d32, #66bb6a); border-radius: 2px; transition: width 0.4s ease; }
+.search-wrap { margin-top: 14px; position: relative; }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: #4a7a4e; }
+.search-input { width: 100%; background: #152018; border: 1px solid #2e5e35; border-radius: 10px; padding: 10px 12px 10px 34px; color: #e8f5e9; font-size: 14px; outline: none; }
+
+.content { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+
+.filters { display: flex; gap: 8px; overflow-x: auto; padding: 16px 0 8px; scrollbar-width: none; }
+.filters::-webkit-scrollbar { display: none; }
+.filter-sep { width: 1px; background: #2e5e35; margin: 4px 0; flex-shrink: 0; }
+
+.empty { text-align: center; padding: 60px 20px; color: #4a7a4e; }
+.empty-icon { font-size: 48px; margin-bottom: 12px; }
+
+.cat-group { margin-bottom: 10px; }
+.cat-header { width: 100%; display: flex; align-items: center; gap: 10px; padding: 11px 14px; text-align: left; border: none; transition: border-radius 0.2s, background 0.15s; }
+.cat-chevron { font-size: 11px; transition: transform 0.2s; display: inline-block; flex-shrink: 0; }
+.cat-label { font-size: 13px; font-weight: 600; flex: 1; }
+.cat-badges { display: flex; align-items: center; gap: 6px; }
+.badge-pending { border-radius: 20px; padding: 2px 9px; font-size: 11px; font-weight: 700; }
+.badge-done { background: #1e3a22; color: #4caf50; border-radius: 20px; padding: 2px 9px; font-size: 11px; font-weight: 600; }
+.badge-total { font-size: 11px; color: #4a7a4e; }
+.cat-items { border-top: none; border-radius: 0 0 12px 12px; overflow: hidden; }
+
+.item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+.item-check { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #fff; font-size: 13px; background: none; transition: transform 0.1s; }
+.item-check:active { transform: scale(0.9); }
+.item-info { flex: 1; min-width: 0; }
+.item-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-qty { font-size: 12px; color: #4a7a4e; margin-top: 1px; }
+.item-actions { display: flex; gap: 2px; }
+.item-btn { background: none; border: none; color: #4a7a4e; font-size: 16px; padding: 4px; }
+
+.btn-clear { width: 100%; padding: 12px; background: transparent; border: 1px dashed #2e5e35; border-radius: 12px; color: #4a7a4e; font-size: 13px; margin-top: 8px; }
+
+.fab { position: fixed; bottom: max(28px, env(safe-area-inset-bottom, 28px)); right: 24px; width: 58px; height: 58px; border-radius: 50%; background: linear-gradient(135deg, #2e7d32, #4caf50); border: none; font-size: 28px; color: #fff; box-shadow: 0 4px 20px #4caf5066; display: flex; align-items: center; justify-content: center; z-index: 20; }
+
+.toast { position: fixed; bottom: 100px; left: 50%; transform: translateX(-50%); background: #1e3a22; border: 1px solid #4caf50; border-radius: 12px; padding: 10px 18px; font-size: 14px; color: #e8f5e9; white-space: nowrap; z-index: 50; box-shadow: 0 4px 20px #00000066; }
+
+.backdrop { position: fixed; inset: 0; background: #00000088; z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+
+.sheet { width: 100%; max-width: 520px; background: #152018; border-radius: 20px 20px 0 0; border: 1px solid #2e5e35; padding: 20px 20px max(44px, env(safe-area-inset-bottom, 44px)); }
+.sheet-handle { width: 36px; height: 4px; background: #2e5e35; border-radius: 2px; margin: 0 auto 20px; }
+.sheet-section-label { font-size: 11px; letter-spacing: 2px; color: #4caf50; text-transform: uppercase; margin-bottom: 14px; }
+.sheet-btn { width: 100%; padding: 14px 16px; background: #0f1a12; border: 1px solid #2e5e35; border-radius: 14px; display: flex; align-items: center; gap: 14px; margin-bottom: 10px; text-align: left; transition: background 0.15s; }
+.sheet-btn:hover { background: #1e3a22; }
+.sheet-icon { width: 40px; height: 40px; border-radius: 10px; background: #1e3a22; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+.sheet-btn-title { font-size: 15px; font-weight: 600; color: #e8f5e9; }
+.sheet-btn-sub { font-size: 12px; color: #4a7a4e; margin-top: 2px; }
+
+.dialog-backdrop { position: fixed; inset: 0; background: #000000aa; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.dialog { width: 100%; max-width: 360px; background: #152018; border: 1px solid #2e5e35; border-radius: 18px; padding: 24px; }
+.dialog-title { font-size: 17px; font-weight: 700; color: #e8f5e9; margin-bottom: 10px; }
+.dialog-msg { font-size: 14px; color: #81c784; line-height: 1.6; margin-bottom: 22px; }
+.dialog-btns { display: flex; gap: 10px; }
+.btn-cancel { flex: 1; padding: 12px; background: transparent; border: 1px solid #2e5e35; border-radius: 12px; color: #4a7a4e; font-size: 14px; }
+.btn-confirm { flex: 1; padding: 12px; background: linear-gradient(135deg, #2e7d32, #4caf50); border: none; border-radius: 12px; color: #fff; font-size: 14px; font-weight: 600; }
+
+.form-screen { position: fixed; inset: 0; background: #0f1a12; z-index: 30; overflow-y: auto; padding-bottom: 40px; }
+.form-header { display: flex; justify-content: space-between; align-items: center; padding: max(env(safe-area-inset-top, 0px), 56px) 20px 20px; border-bottom: 1px solid #2e5e35; background: linear-gradient(135deg, #1b3a20 0%, #0f1a12 100%); }
+.form-label-small { font-size: 11px; letter-spacing: 3px; color: #4caf50; text-transform: uppercase; margin-bottom: 4px; }
+.form-title { font-family: 'Playfair Display', serif; font-size: 22px; color: #e8f5e9; }
+.btn-close { background: #152018; border: 1px solid #2e5e35; border-radius: 10px; width: 38px; height: 38px; color: #81c784; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+.form-body { padding: 24px 20px; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.field-label { font-size: 12px; color: #4caf50; letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 6px; }
+.field-input { width: 100%; background: #152018; border: 1px solid #2e5e35; border-radius: 12px; padding: 14px 16px; color: #e8f5e9; font-size: 16px; outline: none; }
+.field-row { display: flex; gap: 12px; }
+.btn-add { width: 100%; padding: 16px; background: linear-gradient(135deg, #2e7d32, #4caf50); border: none; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 600; margin-top: 4px; }
+.btn-done { width: 100%; padding: 14px; background: transparent; border: 1px solid #2e5e35; border-radius: 12px; color: #81c784; font-size: 15px; }
+```
+
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const CATEGORIES = [
+  { id: "hortifruti", label: "🥦 Hortifruti", color: "#4caf50" },
+  { id: "laticinios", label: "🥛 Laticínios", color: "#90caf9" },
+  { id: "carnes",     label: "🥩 Carnes",     color: "#ef9a9a" },
+  { id: "padaria",    label: "🍞 Padaria",     color: "#ffcc80" },
+  { id: "limpeza",    label: "🧹 Limpeza",     color: "#ce93d8" },
+  { id: "higiene",    label: "🧴 Higiene",     color: "#80deea" },
+  { id: "mercearia",  label: "🛒 Mercearia",   color: "#a5d6a7" },
+  { id: "bebidas",    label: "🧃 Bebidas",     color: "#fff59d" },
+  { id: "outros",     label: "📦 Outros",      color: "#bcaaa4" },
+];
+
+const STORAGE_KEY  = "lista_compras_v1";
+const TEMPLATE_KEY = "lista_template_v1";
+
+const MASTER_LIST = [
+  { name: "Alface", qty: 1, category: "hortifruti" },
+  { name: "Cheiro verde", qty: 1, category: "hortifruti" },
+  { name: "Alho", qty: 1, category: "hortifruti" },
+  { name: "Pimentão", qty: 1, category: "hortifruti" },
+  { name: "Tomate", qty: 1, category: "hortifruti" },
+  { name: "Limão", qty: 1, category: "hortifruti" },
+  { name: "Batata", qty: 1, category: "hortifruti" },
+  { name: "Cebola roxa", qty: 1, category: "hortifruti" },
+  { name: "Cebola", qty: 1, category: "hortifruti" },
+  { name: "Banana", qty: 1, category: "hortifruti" },
+  { name: "Manteiga", qty: 1, category: "laticinios" },
+  { name: "Iogurte integral", qty: 2, category: "laticinios" },
+  { name: "Iogurte proteico", qty: 15, category: "laticinios" },
+  { name: "Queijo coalho", qty: 1, category: "laticinios" },
+  { name: "Provolone", qty: 2, category: "laticinios" },
+  { name: "Catupiry", qty: 2, category: "laticinios" },
+  { name: "Mussarela", qty: 2, category: "laticinios" },
+  { name: "Cheddar", qty: 1, category: "laticinios" },
+  { name: "Queijo ralado", qty: 2, category: "laticinios" },
+  { name: "Queijo parmesão", qty: 1, category: "laticinios" },
+  { name: "Meia cura", qty: 1, category: "laticinios" },
+  { name: "Leite condensado", qty: 2, category: "laticinios" },
+  { name: "Creme de leite", qty: 2, category: "laticinios" },
+  { name: "Ovo", qty: 20, category: "laticinios" },
+  { name: "Salame", qty: 1, category: "carnes" },
+  { name: "Linguiça calabresa", qty: 2, category: "carnes" },
+  { name: "Salsicha", qty: 1, category: "carnes" },
+  { name: "Bacon em fatias", qty: 1, category: "carnes" },
+  { name: "Pão de forma", qty: 2, category: "padaria" },
+  { name: "Secar geladeira", qty: 2, category: "limpeza" },
+  { name: "Sabão lava louça", qty: 1, category: "limpeza" },
+  { name: "Sabão lavar roupa", qty: 2, category: "limpeza" },
+  { name: "Bucha cozinha", qty: 1, category: "limpeza" },
+  { name: "Bucha rodo", qty: 1, category: "limpeza" },
+  { name: "Saco de lixo 30L", qty: 1, category: "limpeza" },
+  { name: "Saquinho freezer 5L", qty: 2, category: "limpeza" },
+  { name: "Saquinho freezer 3L", qty: 2, category: "limpeza" },
+  { name: "Lustra móveis", qty: 1, category: "limpeza" },
+  { name: "Detergente", qty: 8, category: "limpeza" },
+  { name: "Amaciante grande", qty: 1, category: "limpeza" },
+  { name: "Amaciante pequeno", qty: 1, category: "limpeza" },
+  { name: "Alvejante sem cloro", qty: 1, category: "limpeza" },
+  { name: "Álcool 70%", qty: 1, category: "limpeza" },
+  { name: "Limpa vidro", qty: 1, category: "limpeza" },
+  { name: "Papel higiênico", qty: 48, category: "limpeza" },
+  { name: "Desinfetante", qty: 2, category: "limpeza" },
+  { name: "Pedra sanitária", qty: 1, category: "limpeza" },
+  { name: "Removedor leve", qty: 2, category: "limpeza" },
+  { name: "Removedor pesado", qty: 2, category: "limpeza" },
+  { name: "Candida", qty: 2, category: "limpeza" },
+  { name: "Veja multiuso", qty: 1, category: "limpeza" },
+  { name: "Papel toalha", qty: 2, category: "limpeza" },
+  { name: "Guardanapo festa", qty: 3, category: "limpeza" },
+  { name: "Papel manteiga", qty: 1, category: "limpeza" },
+  { name: "Loção pós barba", qty: 1, category: "higiene" },
+  { name: "Shampoo", qty: 2, category: "higiene" },
+  { name: "Sabonete", qty: 6, category: "higiene" },
+  { name: "Sabonete líquido", qty: 1, category: "higiene" },
+  { name: "Creme de barbear", qty: 1, category: "higiene" },
+  { name: "Desodorante", qty: 4, category: "higiene" },
+  { name: "Cotonete", qty: 1, category: "higiene" },
+  { name: "Aparelho de barbear", qty: 1, category: "higiene" },
+  { name: "Pasta de dente", qty: 4, category: "higiene" },
+  { name: "Cheirinho banheiro", qty: 1, category: "higiene" },
+  { name: "Cheirinho sala", qty: 1, category: "higiene" },
+  { name: "Polvilho azedo", qty: 1, category: "mercearia" },
+  { name: "Massa de pastel", qty: 1, category: "mercearia" },
+  { name: "Batata palha temperada", qty: 1, category: "mercearia" },
+  { name: "Pimenta do reino", qty: 1, category: "mercearia" },
+  { name: "Castanha", qty: 1, category: "mercearia" },
+  { name: "Aveia em flocos", qty: 2, category: "mercearia" },
+  { name: "Tomate pelado", qty: 4, category: "mercearia" },
+  { name: "Azeite tipo único", qty: 1, category: "mercearia" },
+  { name: "Azeite extravirgem", qty: 1, category: "mercearia" },
+  { name: "Azeitona", qty: 2, category: "mercearia" },
+  { name: "Ketchup", qty: 1, category: "mercearia" },
+  { name: "Vinagre de maçã", qty: 1, category: "mercearia" },
+  { name: "Vinagre de álcool", qty: 2, category: "mercearia" },
+  { name: "Macarrão", qty: 1, category: "mercearia" },
+  { name: "Massa de lasanha", qty: 1, category: "mercearia" },
+  { name: "Leite em pó", qty: 1, category: "mercearia" },
+  { name: "Farinha de trigo", qty: 1, category: "mercearia" },
+  { name: "Sal refinado", qty: 1, category: "mercearia" },
+  { name: "Molho de tomate", qty: 2, category: "mercearia" },
+  { name: "Maionese", qty: 1, category: "mercearia" },
+  { name: "Atum", qty: 2, category: "mercearia" },
+  { name: "Mostarda", qty: 1, category: "mercearia" },
+  { name: "Alecrim", qty: 1, category: "mercearia" },
+  { name: "Pimenta calabresa", qty: 1, category: "mercearia" },
+  { name: "Mel", qty: 1, category: "mercearia" },
+  { name: "Óleo", qty: 1, category: "mercearia" },
+  { name: "Barbecue", qty: 1, category: "mercearia" },
+  { name: "Caldo Knorr", qty: 1, category: "mercearia" },
+  { name: "Chocolate barras", qty: 2, category: "mercearia" },
+  { name: "Chocolate bombom", qty: 1, category: "mercearia" },
+  { name: "Bala", qty: 2, category: "mercearia" },
+  { name: "Feijão", qty: 1, category: "mercearia" },
+  { name: "Arroz", qty: 2, category: "mercearia" },
+  { name: "Batata frita crinkle 1kg", qty: 1, category: "mercearia" },
+  { name: "Bolachas para doar", qty: 1, category: "mercearia" },
+  { name: "Refrigerante", qty: 6, category: "bebidas" },
+  { name: "Gatorade", qty: 12, category: "bebidas" },
+  { name: "Energético", qty: 7, category: "bebidas" },
+  { name: "Água de coco", qty: 4, category: "bebidas" },
+].map((item, i) => ({ ...item, id: i + 1, done: false, createdAt: Date.now() + i }));
+
+function lsGet(key) {
+  try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch { return null; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+function App() {
+  const [items, setItems]               = useState([]);
+  const [template, setTemplate]         = useState(null);
+  const [loaded, setLoaded]             = useState(false);
+  const [showForm, setShowForm]         = useState(false);
+  const [showMenu, setShowMenu]         = useState(false);
+  const [editingId, setEditingId]       = useState(null);
+  const [filterCat, setFilterCat]       = useState("all");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [form, setForm]                 = useState({ name: "", qty: "1", category: "mercearia" });
+  const [search, setSearch]             = useState("");
+  const [toast, setToast]               = useState(null);
+  const [confirm, setConfirm]           = useState(null);
+  const [collapsedCats, setCollapsedCats] = useState({});
+  const nameRef = useRef(null);
+
+  useEffect(() => {
+    const savedItems = lsGet(STORAGE_KEY);
+    const savedTemplate = lsGet(TEMPLATE_KEY);
+    if (savedItems && savedItems.length > 0) {
+      setItems(savedItems);
+    } else {
+      setItems(MASTER_LIST);
+      lsSet(STORAGE_KEY, MASTER_LIST);
+    }
+    if (savedTemplate) {
+      setTemplate(savedTemplate);
+    } else {
+      setTemplate(MASTER_LIST);
+      lsSet(TEMPLATE_KEY, MASTER_LIST);
+    }
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    lsSet(STORAGE_KEY, items);
+  }, [items, loaded]);
+
+  useEffect(() => {
+    if (showForm && nameRef.current) nameRef.current.focus();
+  }, [showForm]);
+
+  function showToastMsg(msg, icon = "✅") {
+    setToast({ msg, icon });
+    setTimeout(() => setToast(null), 2500);
+  }
+
+  function openAdd() {
+    setForm({ name: "", qty: "1", category: "mercearia" });
+    setEditingId(null);
+    setShowForm(true);
+    setShowMenu(false);
+  }
+
+  function openEdit(item) {
+    setForm({ name: item.name, qty: String(item.qty), category: item.category });
+    setEditingId(item.id);
+    setShowForm(true);
+  }
+
+  function saveItem() {
+    if (!form.name.trim()) return;
+    if (editingId) {
+      setItems(prev => prev.map(i =>
+        i.id === editingId
+          ? { ...i, name: form.name.trim(), qty: Number(form.qty) || 1, category: form.category }
+          : i
+      ));
+      setShowForm(false);
+      setEditingId(null);
+    } else {
+      setItems(prev => [...prev, {
+        id: Date.now(),
+        name: form.name.trim(),
+        qty: Number(form.qty) || 1,
+        category: form.category,
+        done: false,
+        createdAt: Date.now(),
+      }]);
+      setForm(f => ({ name: "", qty: "1", category: f.category }));
+      setTimeout(() => nameRef.current && nameRef.current.focus(), 50);
+      showToastMsg("Item adicionado!", "✅");
+    }
+  }
+
+  function closeForm() { setShowForm(false); setEditingId(null); }
+  function toggleCat(id) { setCollapsedCats(p => ({ ...p, [id]: !p[id] })); }
+  function toggleDone(id) { setItems(prev => prev.map(i => i.id === id ? { ...i, done: !i.done } : i)); }
+  function deleteItem(id) { setItems(prev => prev.filter(i => i.id !== id)); }
+  function clearDone() { setItems(prev => prev.filter(i => !i.done)); }
+
+  function saveTemplate() {
+    const tpl = items.map(i => ({ ...i, done: false }));
+    setTemplate(tpl);
+    lsSet(TEMPLATE_KEY, tpl);
+    setShowMenu(false);
+    showToastMsg("Lista padrão salva!", "💾");
+  }
+
+  function newMonth() {
+    setConfirm({
+      title: "Nova compra do mês",
+      message: template
+        ? "Vai restaurar a lista padrão e desmarcar tudo. Continuar?"
+        : "Vai desmarcar todos os itens. Continuar?",
+      onConfirm: () => {
+        if (template) {
+          setItems(template.map(i => ({ ...i, done: false })));
+          showToastMsg("Lista padrão restaurada!", "🔄");
+        } else {
+          setItems(prev => prev.map(i => ({ ...i, done: false })));
+          showToastMsg("Itens desmarcados!", "🔄");
+        }
+        setConfirm(null);
+        setShowMenu(false);
+      }
+    });
+  }
+
+  const filtered = items.filter(i => {
+    const mc = filterCat === "all" || i.category === filterCat;
+    const ms = filterStatus === "all" || (filterStatus === "done" ? i.done : !i.done);
+    const mq = i.name.toLowerCase().includes(search.toLowerCase());
+    return mc && ms && mq;
+  });
+
+  const grouped = CATEGORIES
+    .map(cat => ({ ...cat, items: filtered.filter(i => i.category === cat.id) }))
+    .filter(g => g.items.length > 0);
+
+  const totalItems = items.length;
+  const doneItems  = items.filter(i => i.done).length;
+  const progress   = totalItems > 0 ? Math.round((doneItems / totalItems) * 100) : 0;
+  const catUsed    = [...new Set(items.map(i => i.category))];
+
+  return (
+    <div id="app-inner">
+      <div className="header">
+        <div className="header-inner">
+          <div className="header-top">
+            <div>
+              <p className="header-label">Minha Lista</p>
+              <h1 className="header-title">Compras do Mês</h1>
+              {template && <p className="header-sub">💾 Lista padrão salva · {template.length} itens</p>}
+            </div>
+            <div className="header-right">
+              <div>
+                <p className="header-pct">{progress}%</p>
+                <p className="header-count">{doneItems}/{totalItems} itens</p>
+              </div>
+              <button className="btn-menu" onClick={() => setShowMenu(true)}>⋮</button>
+            </div>
+          </div>
+          <div className="progress-bar"><div className="progress-fill" style={{ width: progress + "%" }} /></div>
+          <div className="search-wrap">
+            <span className="search-icon">🔍</span>
+            <input className="search-input" value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar item..." />
+          </div>
+        </div>
+      </div>
+
+      <div className="content">
+        <div className="filters">
+          {[{ id: "all", label: "Todos" }, { id: "pending", label: "🛒 Falta" }, { id: "done", label: "✅ Pegos" }].map(f => (
+            <button key={f.id} className="filter-pill" onClick={() => setFilterStatus(f.id)} style={{
+              whiteSpace: "nowrap", padding: "6px 14px", borderRadius: 20,
+              border: filterStatus === f.id ? "none" : "1px solid #2e5e35",
+              background: filterStatus === f.id ? "#2e7d32" : "transparent",
+              color: filterStatus === f.id ? "#fff" : "#81c784",
+              fontSize: 12, fontWeight: filterStatus === f.id ? 600 : 400,
+            }}>{f.label}</button>
+          ))}
+          <div className="filter-sep" />
+          {catUsed.map(catId => {
+            const cat = CATEGORIES.find(c => c.id === catId);
+            const active = filterCat === catId;
+            return (
+              <button key={catId} className="filter-pill" onClick={() => setFilterCat(active ? "all" : catId)} style={{
+                whiteSpace: "nowrap", padding: "6px 14px", borderRadius: 20,
+                border: `1px solid ${active ? cat.color : "#2e5e35"}`,
+                background: active ? cat.color + "33" : "transparent",
+                color: active ? cat.color : "#81c784",
+                fontSize: 12, fontWeight: active ? 600 : 400,
+              }}>{cat && cat.label}</button>
+            );
+          })}
+        </div>
+
+        {grouped.length === 0 && (
+          <div className="empty">
+            <div className="empty-icon">🛒</div>
+            <p style={{ fontSize: 16, fontWeight: 500 }}>Lista vazia</p>
+            <p style={{ fontSize: 13, marginTop: 6 }}>Toca no + pra adicionar itens</p>
+          </div>
+        )}
+
+        {grouped.map(group => {
+          const collapsed = !!collapsedCats[group.id];
+          const pending = group.items.filter(i => !i.done).length;
+          const allDone = pending === 0;
+          return (
+            <div key={group.id} className="cat-group animate-in">
+              <button
+                className="cat-header"
+                onClick={() => toggleCat(group.id)}
+                style={{
+                  background: collapsed ? "#0f1a12" : "#111d13",
+                  border: `1px solid ${allDone ? "#1e3a22" : group.color + "55"}`,
+                  borderRadius: collapsed ? 12 : "12px 12px 0 0",
+                }}
+              >
+                <span className="cat-chevron" style={{ color: group.color, transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)" }}>▼</span>
+                <span className="cat-label" style={{ color: allDone ? "#4a7a4e" : group.color }}>{group.label}</span>
+                <div className="cat-badges">
+                  {pending > 0 && (
+                    <span className="badge-pending" style={{ background: group.color + "22", color: group.color, border: `1px solid ${group.color}55` }}>
+                      {pending} faltam
+                    </span>
+                  )}
+                  {allDone && <span className="badge-done">✓ completo</span>}
+                  <span className="badge-total">{group.items.length}</span>
+                </div>
+              </button>
+
+              {!collapsed && (
+                <div className="cat-items" style={{ border: `1px solid ${group.color}33` }}>
+                  {group.items.map((item, idx) => (
+                    <div key={item.id} className="item item-row" style={{
+                      background: item.done ? "#0d1a0f" : "#152018",
+                      borderTop: idx > 0 ? "1px solid #1a2e1d" : "none",
+                      opacity: item.done ? 0.55 : 1,
+                    }}>
+                      <button className="item-check btn-check" onClick={() => toggleDone(item.id)} style={{
+                        border: item.done ? "none" : "2px solid #4caf50",
+                        background: item.done ? "#4caf50" : "transparent",
+                      }}>{item.done ? "✓" : ""}</button>
+                      <div className="item-info">
+                        <p className="item-name" style={{
+                          color: item.done ? "#4a7a4e" : "#e8f5e9",
+                          textDecoration: item.done ? "line-through" : "none",
+                        }}>{item.name}</p>
+                        <p className="item-qty">Qtd: {item.qty}</p>
+                      </div>
+                      <div className="item-actions">
+                        <button className="item-btn" onClick={() => openEdit(item)}>✏️</button>
+                        <button className="item-btn" onClick={() => deleteItem(item.id)}>🗑️</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {doneItems > 0 && (
+          <button className="btn-clear" onClick={clearDone}>
+            🗑️ Limpar {doneItems} item{doneItems > 1 ? "s" : ""} pego{doneItems > 1 ? "s" : ""}
+          </button>
+        )}
+      </div>
+
+      <button className="fab" onClick={openAdd}>+</button>
+
+      {toast && <div className="toast toast-in">{toast.icon} {toast.msg}</div>}
+
+      {showMenu && (
+        <div className="backdrop overlay" onClick={() => setShowMenu(false)}>
+          <div className="sheet menu-in" onClick={e => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <p className="sheet-section-label">Ações</p>
+            {[
+              { icon: "🔄", label: "Nova compra do mês", sub: template ? "Restaura lista padrão e desmarca tudo" : "Desmarca todos os itens", action: newMonth },
+              { icon: "💾", label: "Salvar como lista padrão", sub: "Guarda esta lista para reutilizar todo mês", action: saveTemplate },
+              { icon: "➕", label: "Adicionar item", sub: "Insere novo produto na lista", action: openAdd },
+            ].map((opt, i) => (
+              <button key={i} className="sheet-btn" onClick={opt.action}>
+                <div className="sheet-icon">{opt.icon}</div>
+                <div>
+                  <p className="sheet-btn-title">{opt.label}</p>
+                  <p className="sheet-btn-sub">{opt.sub}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {confirm && (
+        <div className="dialog-backdrop overlay" onClick={() => setConfirm(null)}>
+          <div className="dialog animate-in" onClick={e => e.stopPropagation()}>
+            <p className="dialog-title">{confirm.title}</p>
+            <p className="dialog-msg">{confirm.message}</p>
+            <div className="dialog-btns">
+              <button className="btn-cancel" onClick={() => setConfirm(null)}>Cancelar</button>
+              <button className="btn-confirm" onClick={confirm.onConfirm}>Confirmar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showForm && (
+        <div className="form-screen animate-in">
+          <div className="form-header">
+            <div>
+              <p className="form-label-small">{editingId ? "Editar" : "Adicionar itens"}</p>
+              <h2 className="form-title">{editingId ? "Editar item" : "Novo item"}</h2>
+            </div>
+            <button className="btn-close" onClick={closeForm}>✕</button>
+          </div>
+          <div className="form-body">
+            <div>
+              <label className="field-label">Produto</label>
+              <input
+                ref={nameRef}
+                className="field-input"
+                value={form.name}
+                onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                onKeyDown={e => e.key === "Enter" && saveItem()}
+                placeholder="Ex: Arroz, Azeite..."
+              />
+            </div>
+            <div className="field-row">
+              <div style={{ flex: 1 }}>
+                <label className="field-label">Qtd</label>
+                <input
+                  type="number" min="1"
+                  className="field-input"
+                  value={form.qty}
+                  onChange={e => setForm(f => ({ ...f, qty: e.target.value }))}
+                />
+              </div>
+              <div style={{ flex: 2 }}>
+                <label className="field-label">Categoria</label>
+                <select
+                  className="field-input"
+                  value={form.category}
+                  onChange={e => setForm(f => ({ ...f, category: e.target.value }))}
+                >
+                  {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
+                </select>
+              </div>
+            </div>
+            <button className="btn-add" onClick={saveItem}>
+              {editingId ? "Salvar alterações" : "➕ Adicionar item"}
+            </button>
+            {!editingId && (
+              <button className="btn-done" onClick={closeForm}>✓ Concluir lista</button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("app")).render(<App />);
+</script>
+
+</body>
+</html>
